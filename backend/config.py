@@ -52,9 +52,16 @@ class Settings(BaseSettings):
             if raw_json.startswith('"') and raw_json.endswith('"'):
                 raw_json = raw_json[1:-1]
                 
-            return json.loads(raw_json)
+            creds = json.loads(raw_json)
+            if isinstance(creds, dict) and "private_key" in creds:
+                creds["private_key"] = creds["private_key"].replace("\\n", "\n")
+            return creds
         if self.FIREBASE_SERVICE_ACCOUNT_PATH:
-            return self.FIREBASE_SERVICE_ACCOUNT_PATH
+            import os
+            path = self.FIREBASE_SERVICE_ACCOUNT_PATH
+            if not os.path.isabs(path):
+                path = os.path.abspath(os.path.join(os.path.dirname(__file__), path))
+            return path
         raise ValueError(
             "Set FIREBASE_SERVICE_ACCOUNT_PATH or FIREBASE_SERVICE_ACCOUNT_JSON"
         )
