@@ -29,3 +29,5 @@ frontend/public/workbox-*.js.map
 *.paprikarecipes
 uv.lock
 *.tsbuildinfo
+docs/BET-5-manual-grocery-items-plan.md
+Data/common_grocery_items.csv
