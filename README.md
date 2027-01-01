@@ -1,5 +1,7 @@
 # ✨ Intelligent Agentic Meal Planner
 
+**Repository:** https://github.com/rkitchen/Recipes_plannerApp
+
 A stateful, full-stack AI web application that acts as your personal chef and meal planner. Built with a **FastAPI** backend and a **Next.js Progressive Web App (PWA)** frontend, it uses **Gemini 2.5 Pro & Flash** models to visually parse photos of your fridge/pantry, cross-reference available ingredients with your recipe library, and dynamically generate a 5-day weekly meal plan tailored to your dietary goals.
 
 ---
@@ -43,13 +45,20 @@ A sleek, responsive Progressive Web App built with **Next.js 15**, **React**, an
 
 ## 🛠️ Local Development Setup
 
+Clone the repository into a local directory (outside cloud-sync folders like Dropbox):
+
+```bash
+git clone https://github.com/rkitchen/Recipes_plannerApp.git
+cd Recipes_plannerApp
+```
+
 To run the application locally, you will need to start both the backend server and the frontend development server.
 
 ### 1. Backend Setup
 
 ```bash
 cd backend
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -59,7 +68,9 @@ Create a `.env` file in the `/backend` directory based on `.env.example`:
 ```env
 GEMINI_API_KEY="AIzaSy..."
 ALLOWED_ORIGINS="http://localhost:3000"
-FIREBASE_SERVICE_ACCOUNT_JSON="<base64-encoded-string>" 
+FIREBASE_SERVICE_ACCOUNT_JSON="<base64-encoded-string>"
+# Optional: override the local Dropbox project data folder (defaults to ~/Library/CloudStorage/Dropbox/Projects/Recipes/Recipes_plannerApp/Data)
+PROJECT_DATA_DIR="~/Library/CloudStorage/Dropbox/Projects/Recipes/Recipes_plannerApp/Data"
 ```
 
 *Note: Because raw JSON can be tricky in environment variables (especially in GitHub Secrets), you must Base64-encode your downloaded Firebase Service Account JSON file. You can do this easily with the provided script:*

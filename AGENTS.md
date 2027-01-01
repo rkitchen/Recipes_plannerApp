@@ -103,7 +103,7 @@ Recipes_plannerApp/
 
 - **Pydantic Settings** class that reads from `.env` (auto-detected).
 - Firebase credentials can be provided as either a **file path** (`FIREBASE_SERVICE_ACCOUNT_PATH`) or a **Base64-encoded JSON string** (`FIREBASE_SERVICE_ACCOUNT_JSON`). The `firebase_credentials` property auto-detects and decodes.
-- Key env vars: `GEMINI_API_KEY`, `ALLOWED_ORIGINS` (comma-separated), `PORT`.
+- Key env vars: `GEMINI_API_KEY`, `ALLOWED_ORIGINS` (comma-separated), `PORT`, `PROJECT_DATA_DIR` (defaults to `~/Library/CloudStorage/Dropbox/Projects/Recipes/Recipes_plannerApp/Data` for Dropbox-synced project data outside the git repo).
 
 ### Authentication — `middleware/auth.py`
 
@@ -247,6 +247,7 @@ All request/response shapes are defined as Pydantic `BaseModel` classes, grouped
 | `FIREBASE_SERVICE_ACCOUNT_PATH` | ✅ (or `_JSON`) | Path to service account JSON file |
 | `ALLOWED_ORIGINS` | ❌ | Comma-separated CORS origins (default: `http://localhost:3000`) |
 | `PORT` | ❌ | Server port (default: `8080`) |
+| `PROJECT_DATA_DIR` | ❌ | Path to local Dropbox-synced project data directory (default: `~/Library/CloudStorage/Dropbox/Projects/Recipes/Recipes_plannerApp/Data`) |
 
 Use `scripts/encode_firebase_secret.py` to Base64-encode the service account key from `config/`.
 

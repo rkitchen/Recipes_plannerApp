@@ -4,6 +4,7 @@ Uses Pydantic Settings for validation and type coercion.
 """
 
 import json
+from pathlib import Path
 from typing import Optional
 from pydantic_settings import BaseSettings
 from functools import lru_cache
@@ -25,10 +26,22 @@ class Settings(BaseSettings):
     # Server
     PORT: int = 8080
 
+    # Local project data directory (Dropbox-synced data kept outside the git repo)
+    PROJECT_DATA_DIR: str = "~/Library/CloudStorage/Dropbox/Projects/Recipes/Recipes_plannerApp/Data"
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
     }
+
+    @property
+    def project_data_dir(self) -> Path:
+        """Return resolved Path to the project's local/Dropbox data directory."""
+        path = Path(self.PROJECT_DATA_DIR).expanduser()
+        if not path.is_absolute():
+            repo_root = Path(__file__).resolve().parent.parent
+            path = (repo_root / path).resolve()
+        return path
 
     @property
     def firebase_credentials(self) -> dict | str:

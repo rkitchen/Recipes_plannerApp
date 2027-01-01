@@ -29,6 +29,7 @@ if os.path.exists(dotenv_path):
     except ImportError:
         pass
 
+from config import get_settings
 from services.firestore import init_firebase, get_db
 from services.gemini import init_gemini, get_client
 
@@ -283,7 +284,7 @@ def main():
     parser.add_argument("--sync-firebase", action="store_true", help="Sync the local CSV file to Firestore (adds, updates, and deletes)")
     args = parser.parse_args()
 
-    csv_path = os.path.join(os.path.dirname(__file__), "..", "Data", "common_grocery_items.csv")
+    csv_path = str(get_settings().project_data_dir / "common_grocery_items.csv")
 
     if args.generate_csv:
         generate_csv_flow(csv_path)
