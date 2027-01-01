@@ -20,6 +20,8 @@ import type {
   UserProfile,
   UserPreferences,
   RatingUpdate,
+  AutocompleteSuggestion,
+  AutocompleteResponse,
 } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -134,6 +136,31 @@ export async function updateGroceryChecks(checkedKeys: string[]): Promise<void> 
     method: "PUT",
     body: JSON.stringify({ checked_items: checkedKeys }),
   });
+}
+
+export async function addManualGroceryItem(item: { name: string; category?: string }): Promise<GroceryListStateResponse> {
+  return apiFetch<GroceryListStateResponse>("/api/grocery-list/items", {
+    method: "POST",
+    body: JSON.stringify(item),
+  });
+}
+
+export async function removeManualGroceryItem(name: string, category: string): Promise<GroceryListStateResponse> {
+  return apiFetch<GroceryListStateResponse>("/api/grocery-list/items", {
+    method: "DELETE",
+    body: JSON.stringify({ name, category }),
+  });
+}
+
+export async function clearCheckedGroceryItems(): Promise<GroceryListStateResponse> {
+  return apiFetch<GroceryListStateResponse>("/api/grocery-list/clear-checked", {
+    method: "POST",
+  });
+}
+
+export async function fetchGroceryAutocomplete(query: string): Promise<AutocompleteSuggestion[]> {
+  const res = await apiFetch<AutocompleteResponse>(`/api/grocery-list/autocomplete?q=${encodeURIComponent(query)}`);
+  return res.suggestions;
 }
 
 // ── Users ───────────────────────────────────────────────────────────

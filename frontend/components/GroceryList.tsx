@@ -5,25 +5,24 @@
  * 
  * Key features:
  * - Items grouped by supermarket aisle category
- * - Instant checkbox toggle (pure client-side React state — zero latency)
- * - Checked items get strikethrough + opacity fade with CSS transition
- * - Checked items sink to bottom of their category
- * - Progress indicator
- * - State persisted to localStorage for offline access
- * - "Clear Checked" button
+ * - Autocomplete manual add input embedded at the top
+ * - Filter unchecked items by default, show checked if showAll is true
+ * - Delete manual items using ✕ button
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import type { GroceryCategory, GroceryItem } from "@/lib/types";
-
-import { updateGroceryChecks } from "@/lib/api";
+import AddItemInput from "./AddItemInput";
 
 interface GroceryListProps {
   categories: GroceryCategory[];
-  initialCheckedItems?: string[];
+  checkedItems: Set<string>;
+  onToggleItem: (key: string) => void;
+  showAll: boolean;
+  onAddItem: (name: string, category?: string) => Promise<void>;
+  onRemoveManualItem: (name: string, category: string) => Promise<void>;
 }
 
-// Aisle emoji map for visual flair
 const AISLE_ICONS: Record<string, string> = {
   "Produce": "🥬",
   "Dairy & Eggs": "🥛",
@@ -33,49 +32,26 @@ const AISLE_ICONS: Record<string, string> = {
   "Frozen": "🧊",
   "Condiments & Sauces": "🫙",
   "Beverages": "🥤",
+  "Snacks & Cereals": "🍿",
+  "Household": "🧹",
+  "Health & Beauty": "🧼",
+  "Baby & Pet": "🐾",
   "Other": "📦",
 };
 
-export default function GroceryList({ categories, initialCheckedItems = [] }: GroceryListProps) {
-  // Use a ref to track if we've initialized from props to avoid overwriting on first render
-  const [initialized, setInitialized] = useState(false);
-  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+export default function GroceryList({
+  categories,
+  checkedItems,
+  onToggleItem,
+  showAll,
+  onAddItem,
+  onRemoveManualItem,
+}: GroceryListProps) {
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
-
-  // Initialize state from props once they arrive
-  useEffect(() => {
-    if (!initialized && initialCheckedItems.length >= 0) {
-      setCheckedItems(new Set(initialCheckedItems));
-      setInitialized(true);
-    }
-  }, [initialCheckedItems, initialized]);
-
-  // Sync checked state to backend whenever it changes (debounced by React state batching)
-  useEffect(() => {
-    if (!initialized) return;
-    
-    // We do a "fire and forget" sync to the backend
-    updateGroceryChecks(Array.from(checkedItems)).catch((err) =>
-      console.error("Failed to sync grocery checks", err)
-    );
-  }, [checkedItems, initialized]);
 
   // Generate a unique key for each item
   const itemKey = (categoryName: string, itemName: string) =>
     `${categoryName}::${itemName}`;
-
-  // Toggle a single item — instant, no network call
-  const toggleItem = useCallback((key: string) => {
-    setCheckedItems((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  }, []);
 
   // Toggle category collapse
   const toggleCategory = useCallback((name: string) => {
@@ -90,12 +66,7 @@ export default function GroceryList({ categories, initialCheckedItems = [] }: Gr
     });
   }, []);
 
-  // Clear all checked items
-  const clearChecked = useCallback(() => {
-    setCheckedItems(new Set());
-  }, []);
-
-  // Count totals
+  // Count totals (based on the entire list)
   const totalItems = categories.reduce((sum, c) => sum + c.items.length, 0);
   const checkedCount = categories.reduce(
     (sum, c) =>
@@ -105,50 +76,58 @@ export default function GroceryList({ categories, initialCheckedItems = [] }: Gr
     0
   );
 
-  if (categories.length === 0) {
-    return null;
-  }
-
   return (
     <div className="grocery-list" id="grocery-list">
+      {/* Autocomplete Input */}
+      <AddItemInput onAddItem={onAddItem} />
+
       {/* Progress bar */}
-      <div className="grocery-progress" id="grocery-progress">
-        <div className="grocery-progress-bar">
-          <div
-            className="grocery-progress-fill"
-            style={{ width: `${totalItems > 0 ? (checkedCount / totalItems) * 100 : 0}%` }}
-          />
+      {totalItems > 0 && (
+        <div className="grocery-progress" id="grocery-progress">
+          <div className="grocery-progress-bar">
+            <div
+              className="grocery-progress-fill"
+              style={{ width: `${(checkedCount / totalItems) * 100}%` }}
+            />
+          </div>
+          <span className="grocery-progress-text">
+            {checkedCount} of {totalItems} items completed
+          </span>
         </div>
-        <span className="grocery-progress-text">
-          {checkedCount} of {totalItems} items
-        </span>
-        {checkedCount > 0 && (
-          <button
-            className="grocery-clear-btn"
-            onClick={clearChecked}
-            id="clear-checked-btn"
-          >
-            Clear checked
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Category sections */}
       {categories.map((category) => {
         const isCollapsed = collapsedCategories.has(category.name);
+        
+        // Filter items based on checked state and showAll prop
+        const itemsToProcess = category.items.filter((item) => {
+          const key = itemKey(category.name, item.name);
+          const isChecked = checkedItems.has(key);
+          return showAll || !isChecked;
+        });
+
+        if (itemsToProcess.length === 0) {
+          return null; // Don't render empty categories in current view
+        }
+
         const catCheckedCount = category.items.filter((item) =>
           checkedItems.has(itemKey(category.name, item.name))
         ).length;
 
         // Sort: unchecked first, checked at bottom
-        const sortedItems = [...category.items].sort((a, b) => {
+        const sortedItems = [...itemsToProcess].sort((a, b) => {
           const aChecked = checkedItems.has(itemKey(category.name, a.name)) ? 1 : 0;
           const bChecked = checkedItems.has(itemKey(category.name, b.name)) ? 1 : 0;
           return aChecked - bChecked;
         });
 
         return (
-          <div className="grocery-category" key={category.name} id={`category-${category.name.replace(/\s+/g, "-").toLowerCase()}`}>
+          <div 
+            className="grocery-category" 
+            key={category.name} 
+            id={`category-${category.name.replace(/\s+/g, "-").toLowerCase()}`}
+          >
             <button
               className="grocery-category-header"
               onClick={() => toggleCategory(category.name)}
@@ -175,8 +154,10 @@ export default function GroceryList({ categories, initialCheckedItems = [] }: Gr
                   return (
                     <li
                       key={key}
-                      className={`grocery-item ${isChecked ? "grocery-item--checked" : ""}`}
-                      onClick={() => toggleItem(key)}
+                      className={`grocery-item ${isChecked ? "grocery-item--checked" : ""} ${
+                        item.is_manual ? "grocery-item--manual" : ""
+                      }`}
+                      onClick={() => onToggleItem(key)}
                       role="checkbox"
                       aria-checked={isChecked}
                       id={`item-${key.replace(/[^a-zA-Z0-9]/g, "-")}`}
@@ -184,9 +165,25 @@ export default function GroceryList({ categories, initialCheckedItems = [] }: Gr
                       <span className={`grocery-checkbox ${isChecked ? "grocery-checkbox--checked" : ""}`}>
                         {isChecked ? "✓" : ""}
                       </span>
-                      <span className="grocery-item-name">{item.name}</span>
-                      {item.quantity && (
+                      <span className="grocery-item-name">
+                        {item.name}
+                        {item.is_manual && <span className="manual-item-badge">Manual</span>}
+                      </span>
+                      {item.quantity && !item.is_manual && (
                         <span className="grocery-item-qty">{item.quantity}</span>
+                      )}
+                      {item.is_manual && (
+                        <button
+                          type="button"
+                          className="manual-item-delete"
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent check toggling when deleting
+                            onRemoveManualItem(item.name, category.name);
+                          }}
+                          aria-label={`Delete manual item ${item.name}`}
+                        >
+                          ✕
+                        </button>
                       )}
                     </li>
                   );

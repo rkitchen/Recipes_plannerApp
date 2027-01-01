@@ -163,3 +163,33 @@ def extract_ingredients_from_image(image_bytes: bytes, mime_type: str) -> str:
         ],
     )
     return response.text.strip()
+
+
+def categorize_item_with_gemini(item_name: str) -> str:
+    """Use Gemini Flash to categorize a manual grocery item name."""
+    categories = [
+        "Produce", "Dairy & Eggs", "Meat & Seafood", "Bakery",
+        "Pantry & Canned", "Frozen", "Condiments & Sauces",
+        "Beverages", "Snacks & Cereals", "Household",
+        "Health & Beauty", "Baby & Pet"
+    ]
+    prompt = (
+        f"You are a grocery categorization assistant. Categorize the grocery item '{item_name}' "
+        f"into exactly one of the following categories: {', '.join(categories)}.\n"
+        "If it does not fit any of these, output 'Other'.\n"
+        "Return ONLY the category name, nothing else."
+    )
+    try:
+        res = call_gemini(prompt, "", model="gemini-2.5-flash").strip()
+        # Clean up any potential markdown or quotes
+        res = res.replace('"', '').replace("'", "").strip()
+        if res in categories or res == "Other":
+            return res
+        # Case insensitive check
+        for cat in categories:
+            if res.lower() == cat.lower():
+                return cat
+        return "Other"
+    except Exception as e:
+        print(f"Gemini categorization failed: {e}")
+        return "Other"

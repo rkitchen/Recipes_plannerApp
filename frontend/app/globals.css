@@ -265,6 +265,152 @@ a.recipe-card-title:hover { color: var(--accent-hover); }
 .grocery-refresh-btn { min-width: 48px; font-size: 1.1rem; padding: 12px; }
 .grocery-hint { color: var(--text-muted); font-size: 0.85rem; margin-top: 8px; }
 
+/* ── Manual Items & Autocomplete Input ────────────────────────────── */
+.add-item-container {
+  position: relative;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.add-item-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.add-item-input {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 40px 12px 14px;
+  font-size: 1rem;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+  width: 100%;
+}
+
+.add-item-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.add-item-clear-query {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  padding: 4px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.add-item-clear-query:hover {
+  color: var(--text-primary);
+}
+
+.autocomplete-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass);
+  -webkit-backdrop-filter: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 150;
+  box-shadow: var(--shadow);
+  padding: 6px 0;
+}
+
+.autocomplete-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all var(--transition);
+  user-select: none;
+  font-size: 0.95rem;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item--active {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--text-primary);
+}
+
+.autocomplete-item-icon {
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+.autocomplete-item-name {
+  flex: 1;
+}
+
+.autocomplete-item-category {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: rgba(148, 163, 184, 0.08);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Manual item badge and delete button */
+.grocery-item--manual {
+  border-left: 3px solid var(--accent);
+}
+
+.manual-item-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent-hover);
+  background: var(--accent-glow);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 8px;
+  text-transform: uppercase;
+}
+
+.manual-item-delete {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  padding: 4px 8px;
+  margin-left: auto;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.manual-item-delete:hover {
+  color: var(--error);
+}
+
+/* Active outline button state */
+.btn--active {
+  background: var(--accent-glow);
+  color: var(--accent-hover);
+  border-color: var(--accent);
+}
+
+.btn--danger {
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+.btn--danger:hover {
+  background: var(--error-bg);
+  border-color: var(--error);
+  color: #fef2f2;
+}
+
 .grocery-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .grocery-progress-bar { flex: 1; height: 6px; background: var(--bg-input); border-radius: 3px; overflow: hidden; }
 .grocery-progress-fill { height: 100%; background: var(--gradient); border-radius: 3px; transition: width 300ms ease; }

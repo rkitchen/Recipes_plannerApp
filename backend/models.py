@@ -77,6 +77,7 @@ class GroceryItem(BaseModel):
     name: str
     quantity: str = ""
     checked: bool = False
+    is_manual: bool = False
 
 
 class GroceryCategory(BaseModel):
@@ -95,6 +96,32 @@ class GroceryListStateResponse(BaseModel):
 
 class GroceryListSyncRequest(BaseModel):
     checked_items: list[str]
+
+
+class ManualGroceryItem(BaseModel):
+    name: str
+    category: str = "Other"
+
+
+class AddManualItemRequest(BaseModel):
+    name: str
+    category: str = ""
+
+
+class RemoveManualItemRequest(BaseModel):
+    name: str
+    category: str
+
+
+class AutocompleteSuggestion(BaseModel):
+    name: str
+    display_name: str
+    category: str
+    source: str  # "history" or "common"
+
+
+class AutocompleteResponse(BaseModel):
+    suggestions: list[AutocompleteSuggestion]
 
 
 # ── Users ────────────────────────────────────────────────────────────────

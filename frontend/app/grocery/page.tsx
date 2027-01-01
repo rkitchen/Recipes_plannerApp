@@ -6,7 +6,7 @@
  * for AI-powered consolidation and categorisation.
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import GroceryList from "@/components/GroceryList";
 import {
@@ -14,6 +14,10 @@ import {
   fetchUserProfile,
   generateGroceryList,
   fetchGroceryList,
+  addManualGroceryItem,
+  removeManualGroceryItem,
+  clearCheckedGroceryItems,
+  updateGroceryChecks,
 } from "@/lib/api";
 import type { GroceryCategory } from "@/lib/types";
 import { getTargetWeek } from "@/lib/dateUtils";
@@ -21,19 +25,22 @@ import { getTargetWeek } from "@/lib/dateUtils";
 export default function GroceryPage() {
   const { user } = useAuth();
   const [categories, setCategories] = useState<GroceryCategory[]>([]);
+  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+  const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState("");
   const [hasPlan, setHasPlan] = useState<boolean | null>(null);
   const [isOffline, setIsOffline] = useState(false);
-  const [initialCheckedItems, setInitialCheckedItems] = useState<string[]>([]);
+  const lastSyncedArrayRef = useRef<string[]>([]);
 
   const loadFromDb = useCallback(async () => {
     try {
       const res = await fetchGroceryList();
       setCategories(res.categories);
-      setInitialCheckedItems(res.checked_items);
+      setCheckedItems(new Set(res.checked_items));
+      lastSyncedArrayRef.current = res.checked_items;
     } catch (err) {
       console.error("Failed to load grocery list:", err);
     }
@@ -55,6 +62,25 @@ export default function GroceryPage() {
       window.removeEventListener("offline", handleOffline);
     };
   }, [user, loadFromDb]);
+
+  // Sync checked items to backend
+  useEffect(() => {
+    if (initialLoading) return;
+    
+    const currentArray = Array.from(checkedItems).sort();
+    const lastArray = [...lastSyncedArrayRef.current].sort();
+    
+    const isIdentical = 
+      currentArray.length === lastArray.length && 
+      currentArray.every((val, index) => val === lastArray[index]);
+      
+    if (isIdentical) return;
+    
+    lastSyncedArrayRef.current = currentArray;
+    updateGroceryChecks(currentArray).catch((err) =>
+      console.error("Failed to sync grocery checks", err)
+    );
+  }, [checkedItems, initialLoading]);
 
   // Check if current week has a plan
   useEffect(() => {
@@ -98,13 +124,65 @@ export default function GroceryPage() {
       });
 
       setCategories(result.categories);
-      setInitialCheckedItems([]);
+      setCheckedItems(new Set());
+      lastSyncedArrayRef.current = [];
     } catch (e: any) {
       setError(e.message || "Failed to generate grocery list");
     } finally {
       setLoading(false);
     }
   };
+
+  const handleAddItem = async (name: string, category?: string) => {
+    try {
+      const res = await addManualGroceryItem({ name, category });
+      setCategories(res.categories);
+      setCheckedItems(new Set(res.checked_items));
+      lastSyncedArrayRef.current = res.checked_items;
+    } catch (err) {
+      console.error("Failed to add manual item:", err);
+    }
+  };
+
+  const handleRemoveManualItem = async (name: string, category: string) => {
+    try {
+      const res = await removeManualGroceryItem(name, category);
+      setCategories(res.categories);
+      setCheckedItems(new Set(res.checked_items));
+      lastSyncedArrayRef.current = res.checked_items;
+    } catch (err) {
+      console.error("Failed to remove manual item:", err);
+    }
+  };
+
+  const handleClearChecked = async () => {
+    if (checkedItems.size === 0) return;
+    setRefreshing(true);
+    try {
+      const res = await clearCheckedGroceryItems();
+      setCategories(res.categories);
+      setCheckedItems(new Set(res.checked_items));
+      lastSyncedArrayRef.current = res.checked_items;
+    } catch (err) {
+      console.error("Failed to clear checked items:", err);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleToggleItem = useCallback((key: string) => {
+    setCheckedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }, []);
+
+  const totalItemsCount = categories.reduce((sum, c) => sum + c.items.length, 0);
 
   if (!user) return null;
 
@@ -137,6 +215,25 @@ export default function GroceryPage() {
               "✨ Generate Grocery List"
             )}
           </button>
+          
+          <button
+            className={`btn btn--outline ${showAll ? "btn--active" : ""}`}
+            onClick={() => setShowAll(!showAll)}
+            id="toggle-show-all-btn"
+          >
+            {showAll ? "👁️ Hide Checked" : "👁️ Show All"}
+          </button>
+
+          {checkedItems.size > 0 && (
+            <button
+              className="btn btn--outline btn--danger"
+              onClick={handleClearChecked}
+              id="clear-checked-btn"
+            >
+              🧹 Clear Checked
+            </button>
+          )}
+
           {categories.length > 0 && (
             <button
               className="btn btn--outline grocery-refresh-btn"
@@ -171,16 +268,18 @@ export default function GroceryPage() {
         <>
           <GroceryList 
             categories={categories} 
-            initialCheckedItems={initialCheckedItems} 
+            checkedItems={checkedItems}
+            onToggleItem={handleToggleItem}
+            showAll={showAll}
+            onAddItem={handleAddItem}
+            onRemoveManualItem={handleRemoveManualItem}
           />
 
-          {categories.length === 0 && !loading && (
+          {totalItemsCount === 0 && !loading && (
             <div className="empty-state" id="no-grocery-state">
               <span className="empty-state-icon">🛒</span>
               <p>
-                Generate a grocery list from your meal plan.
-                <br />
-                Items will be sorted by supermarket aisle!
+                Your grocery list is empty. Add items manually above or generate a list from your meal plan.
               </p>
             </div>
           )}

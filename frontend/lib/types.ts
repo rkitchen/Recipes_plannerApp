@@ -68,6 +68,7 @@ export interface GroceryItem {
   name: string;
   quantity: string;
   checked: boolean;
+  is_manual?: boolean;
 }
 
 export interface GroceryCategory {
@@ -87,6 +88,17 @@ export interface GroceryListStateResponse {
 export interface GroceryListRequest {
   recipe_uids: string[];
   pantry_staples: string;
+}
+
+export interface AutocompleteSuggestion {
+  name: string;
+  display_name: string;
+  category: string;
+  source: "history" | "common";
+}
+
+export interface AutocompleteResponse {
+  suggestions: AutocompleteSuggestion[];
 }
 
 // ── Users ───────────────────────────────────────────────────────────
